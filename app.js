@@ -294,10 +294,15 @@ async function refineExport(data, outWidth, outHeight, small, mw, mh, originalCo
 }
 el("download").onclick = async () => {
   if (!image || !mask || exporting) return;
+  const suggested = (fileName.replace(/\.[^.]+$/, "") || "image") + "-sans-fond";
+  const entered = window.prompt("Nom du fichier PNG", suggested);
+  if (entered === null) return;
+  const cleanName = entered.trim().replace(/\.png$/i, "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/, "");
+  if (!cleanName) { message("Saisissez un nom de fichier.", true); return; }
   if (timer) cutout();
   exporting = true; el("download").disabled = true;
   try {
-    const exportImage = image, exportName = fileName, exportMask = mask.slice();
+    const exportImage = image, exportMask = mask.slice();
     const mw = width, mh = height, colors = source, background = matte && matte.slice();
     const out = document.createElement("canvas");
     out.width = exportImage.naturalWidth; out.height = exportImage.naturalHeight;
@@ -310,7 +315,7 @@ el("download").onclick = async () => {
     const blob = await new Promise(resolve => out.toBlob(resolve, "image/png"));
     if (!blob) throw new Error("Export impossible sur cet appareil.");
     const url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = (exportName.replace(/\.[^.]+$/, "") || "image") + "-sans-fond.png";
+    a.href = url; a.download = cleanName + ".png";
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     message("PNG préparé pour le téléchargement.");
